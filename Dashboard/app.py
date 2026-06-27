@@ -19,7 +19,6 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY', 'default_secret_key')
 
 # Initialize SocketIO
-#cors_allowed_origins="*" allows connection from other origins if deploying in hybrid configurations
 socketio = SocketIO(app, cors_allowed_origins="*")
 
 # MQTT Configuration
@@ -39,7 +38,6 @@ API_TOPIC = "Kel6/FireDetector/sensor/api"
 
 # Actuator Topics
 BUZZER_TOPIC = "Kel6/FireDetector/actuator/buzzer"
-LED_TOPIC = "Kel6/FireDetector/actuator/led"
 
 # Global state to keep track of connection status
 mqtt_connected = False
@@ -144,30 +142,6 @@ def control_buzzer():
         return jsonify({'success': True, 'message': f'Buzzer state set to {state}'})
     except Exception as e:
         logger.error(f"Error publishing buzzer command: {e}")
-        return jsonify({'success': False, 'message': str(e)}), 500
-
-@app.route('/api/control/led', methods=['POST'])
-def control_led():
-    try:
-        data = request.get_json()
-        if not data or 'color' not in data:
-            return jsonify({'success': False, 'message': 'Missing parameter: color'}), 400
-            
-        color = data['color'].upper()
-        if color not in ['RED', 'YELLOW', 'GREEN']:
-            return jsonify({'success': False, 'message': 'Invalid color. Must be RED, YELLOW, or GREEN'}), 400
-            
-        payload = json.dumps({"color": color})
-        
-        # Publish to MQTT
-        result = mqtt_client.publish(LED_TOPIC, payload, qos=1)
-        # Wait for publish confirmation
-        result.wait_for_publish()
-        
-        logger.info(f"Published LED command: {payload} to {LED_TOPIC}")
-        return jsonify({'success': True, 'message': f'LED color set to {color}'})
-    except Exception as e:
-        logger.error(f"Error publishing LED command: {e}")
         return jsonify({'success': False, 'message': str(e)}), 500
 
 # REST API Endpoint to check MQTT status

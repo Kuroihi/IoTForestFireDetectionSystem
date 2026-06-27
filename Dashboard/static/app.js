@@ -61,9 +61,11 @@ const cardSistem = document.getElementById('card-sistem');
 // Controls buttons
 const btnBuzzerOn = document.getElementById('btn-buzzer-on');
 const btnBuzzerOff = document.getElementById('btn-buzzer-off');
-const btnLedGreen = document.getElementById('btn-led-green');
-const btnLedYellow = document.getElementById('btn-led-yellow');
-const btnLedRed = document.getElementById('btn-led-red');
+
+// Physical LED Indicator Elements
+const indicatorRed = document.getElementById('indicator-led-red');
+const indicatorYellow = document.getElementById('indicator-led-yellow');
+const indicatorGreen = document.getElementById('indicator-led-green');
 
 // Table and Actions
 const btnRefreshHistory = document.getElementById('btn-refresh-history');
@@ -435,6 +437,21 @@ function updateTelemetryUI(data) {
         lblSistem.textContent = 'Seluruh Sistem Kondisi Aman';
         lblSistem.className = 'system-status-subtitle status-safe';
     }
+
+    // 5. Update Status Lampu LED Fisik (Sesuai Logika ESP32)
+    if (indicatorRed && indicatorYellow && indicatorGreen) {
+        indicatorRed.classList.remove('active-red');
+        indicatorYellow.classList.remove('active-yellow');
+        indicatorGreen.classList.remove('active-green');
+        
+        if (sensorState.flame === true) {
+            indicatorRed.classList.add('active-red');
+        } else if (sensorState.smoke === true || sensorState.temperature >= 40.0) {
+            indicatorYellow.classList.add('active-yellow');
+        } else if (sensorState.temperature !== null) {
+            indicatorGreen.classList.add('active-green');
+        }
+    }
 }
 
 // ================= ACTUATOR CONTROL OPERATIONS (PUBLISH MQTT VIA FLASK API) =================
@@ -466,41 +483,8 @@ async function publishBuzzer(state) {
     }
 }
 
-async function publishLED(color) {
-    try {
-        console.log(`Sending LED color: ${color}`);
-        
-        btnLedGreen.className = 'btn-led btn-led-green';
-        btnLedYellow.className = 'btn-led btn-led-yellow';
-        btnLedRed.className = 'btn-led btn-led-red';
-        
-        if (color === 'GREEN') {
-            btnLedGreen.classList.add('active-green');
-        } else if (color === 'YELLOW') {
-            btnLedYellow.classList.add('active-yellow');
-        } else if (color === 'RED') {
-            btnLedRed.classList.add('active-red');
-        }
-        
-        const response = await fetch('/api/control/led', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ color: color })
-        });
-        
-        const result = await response.json();
-        if (!result.success) throw new Error(result.message);
-        
-        showToast(`LED berhasil diset ke warna ${color}`, 'success');
-    } catch (err) {
-        console.error('Error controlling LED:', err);
-        showToast(`Gagal kontrol LED: ${err.message}`, 'error');
-    }
-}
-
 // Make actuator functions global so onclick triggers successfully
 window.publishBuzzer = publishBuzzer;
-window.publishLED = publishLED;
 
 // ================= DATABASE HISTORICAL LOGS (SUPABASE) =================
 async function fetchHistoryLogs() {
