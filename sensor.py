@@ -36,7 +36,6 @@ API_TOPIC = "Kel6/FireDetector/sensor/api"
 
 # Actuator Topics - Subscribe di Gateway
 BUZZER_TOPIC = "Kel6/FireDetector/actuator/buzzer"
-LED_TOPIC = "Kel6/FireDetector/actuator/led"
 
 SUPABASE_URL = os.getenv('SUPABASE_URL')
 SUPABASE_KEY = os.getenv('SUPABASE_KEY')
@@ -61,10 +60,9 @@ def on_connect(client, userdata, flags, rc):
     if rc == 0:
         logger.info("Connected to HiveMQ Cloud MQTT Broker!")
         mqtt_connected = True
-        # Subscribe to Actuator topics
+        # Subscribe to Actuator topics (Hanya Buzzer)
         client.subscribe(BUZZER_TOPIC, qos=1)
-        client.subscribe(LED_TOPIC, qos=1)
-        logger.info(f"Subscribed to actuator topics: {BUZZER_TOPIC}, {LED_TOPIC}")
+        logger.info(f"Subscribed to actuator topic: {BUZZER_TOPIC}")
     else:
         logger.error(f"MQTT Connection failed with code {rc}")
         mqtt_connected = False
@@ -101,28 +99,6 @@ def on_message(client, userdata, msg):
                 logger.info(f"Sent Serial Command to ESP32: {cmd.strip()}")
             elif not ser or not ser.is_open:
                 logger.warning("Serial port is not open. Cannot write buzzer command.")
-
-        # 2. Kontrol LED Warna
-        elif msg.topic == LED_TOPIC:
-            color = data.get('color', '').upper()
-            
-            # ESP32 menggunakan logika OR (jika web_led_* true, pin HIGH).
-            # Untuk menyalakan satu warna, warna lain harus dipaksa mati (0).
-            commands = []
-            if color == 'RED':
-                commands = ["LED_RED:1\n", "LED_YELLOW:0\n", "LED_GREEN:0\n"]
-            elif color == 'YELLOW':
-                commands = ["LED_YELLOW:1\n", "LED_RED:0\n", "LED_GREEN:0\n"]
-            elif color == 'GREEN':
-                commands = ["LED_GREEN:1\n", "LED_RED:0\n", "LED_YELLOW:0\n"]
-                
-            if commands and ser and ser.is_open:
-                for cmd in commands:
-                    ser.write(cmd.encode('utf-8'))
-                    time.sleep(0.05)  # Jeda kecil agar Serial buffer ESP32 tidak overflow
-                    logger.info(f"Sent Serial Command to ESP32: {cmd.strip()}")
-            elif not ser or not ser.is_open:
-                logger.warning("Serial port is not open. Cannot write LED commands.")
                 
     except Exception as e:
         logger.error(f"Error handling incoming MQTT message in gateway: {e}")
@@ -238,7 +214,7 @@ def parse_serial_data(line):
 
 def main():
     global ser
-    logger.info("Starting Bidirectional Serial Gateway (sensor.py) for IoT Fire Detector...")
+    logger.info("Starting Gateway (sensor.py) for IoT Fire Detector...")
     connect_mqtt()
     
     last_db_write_time = 0
